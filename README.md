@@ -118,7 +118,7 @@ Ties go to the candidate that needed fewer repairs, then to the one that appears
 ## CLI
 
 ```text
-llm-output-extract [FILE] [--schema SCHEMA.json] [--all] [--report] [--strict]
+llm-output-extract [FILE] [--schema SCHEMA.json] [--all | --pick N] [--report] [--strict]
                    [--no-repair] [--no-xml] [--tag NAME] [--compact] [--check]
 ```
 
@@ -127,6 +127,7 @@ llm-output-extract [FILE] [--schema SCHEMA.json] [--all] [--report] [--strict]
 | FILE` | file with the reply; reads stdin if omitted or `-` |
 | `--schema SCHEMA.json` | keep only candidates that validate against this JSON Schema |
 | `--all` | print every candidate (a JSON array), best first |
+| `--pick N` | print the Nth candidate (1-based, matching `--all` order) |
 | `--report` | print `value`, `source`, `label`, offsets, and `repairs` |
 | `--strict` | exit 3 if the result needed any repair |
 | `--no-repair` | accept exact JSON only |

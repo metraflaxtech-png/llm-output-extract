@@ -39,7 +39,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("file", nargs="?", help="file with the LLM reply (default: stdin)")
     p.add_argument("--schema", metavar="SCHEMA.json", help="keep only candidates that validate against this JSON Schema")
-    p.add_argument("--all", action="store_true", help="output every candidate, best first, instead of only the best")
+    group = p.add_mutually_exclusive_group()
+    group.add_argument("--all", action="store_true", help="output every candidate, best first, instead of only the best")
+    group.add_argument("--pick", type=int, metavar="N", help="output the Nth candidate (1-based, matching --all order)")
     p.add_argument("--report", action="store_true", help="output JSON with the value plus where it was found and which repairs were applied")
     p.add_argument("--strict", action="store_true", help="fail (exit 3) if the chosen candidate needed repairs")
     p.add_argument("--no-repair", action="store_true", help="only accept exact JSON; do not fix trailing commas, quotes, etc.")
@@ -94,6 +96,10 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(f"llm-output-extract: bad schema: {e}", file=sys.stderr)
         return EXIT_USAGE
 
+    if args.pick is not None and args.pick < 1:
+        print(f"llm-output-extract: --pick must be >= 1, got {args.pick}", file=sys.stderr)
+        return EXIT_USAGE
+
     if args.all:
         chosen = cands
         if schema is not None:
@@ -106,7 +112,17 @@ def main(argv: Optional[List[str]] = None) -> int:
         if schema is not None and not valid:
             _print_invalid(cands[0], errors[id(cands[0])])
             return EXIT_INVALID
-        chosen = [valid[0] if schema is not None else cands[0]]
+        pool = valid if schema is not None else cands
+        if args.pick is not None:
+            if args.pick > len(pool):
+                print(
+                    f"llm-output-extract: requested candidate #{args.pick}, but only {len(pool)} candidate(s) found",
+                    file=sys.stderr,
+                )
+                return EXIT_NOT_FOUND
+            chosen = [pool[args.pick - 1]]
+        else:
+            chosen = [pool[0]]
 
     failed_strict = args.strict and any(c.repairs for c in chosen)
     if failed_strict:

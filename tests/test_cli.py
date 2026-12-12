@@ -124,3 +124,33 @@ def test_strict_rejects_duplicate_keys(text, tmp_path, capsys):
     report = json.loads(captured.out)
     assert report["value"] == {"a": 2}
     assert report["repairs"].count("duplicate-keys") == 1
+
+
+def test_pick_candidate(tmp_path, capsys):
+    p = tmp_path / "r.txt"
+    p.write_text('{"a": 1}\n' + fence('{"b": 2}'), encoding="utf-8")
+    assert main([str(p), "--pick", "1"]) == 0
+    assert json.loads(capsys.readouterr().out) == {"b": 2}
+    assert main([str(p), "--pick", "2"]) == 0
+    assert json.loads(capsys.readouterr().out) == {"a": 1}
+    assert main([str(p), "--pick", "2", "--report"]) == 0
+    rep = json.loads(capsys.readouterr().out)
+    assert rep["value"] == {"a": 1}
+
+
+def test_pick_with_schema(tmp_path, capsys):
+    p = tmp_path / "r.txt"
+    p.write_text('{"a": 1}\n' + fence('{"b": 2}') + "\n" + fence('{"a": 3}'), encoding="utf-8")
+    s = tmp_path / "s.json"
+    s.write_text(json.dumps({"type": "object", "required": ["a"]}), encoding="utf-8")
+    assert main([str(p), "--schema", str(s), "--pick", "2"]) == 0
+    assert json.loads(capsys.readouterr().out) == {"a": 1}
+
+
+def test_pick_out_of_range_and_invalid(tmp_path, capsys):
+    p = tmp_path / "r.txt"
+    p.write_text('{"a": 1}', encoding="utf-8")
+    assert main([str(p), "--pick", "2"]) == 1
+    assert "only 1 candidate" in capsys.readouterr().err
+    assert main([str(p), "--pick", "0"]) == 2
+    assert "--pick must be >= 1" in capsys.readouterr().err
