@@ -107,6 +107,41 @@ def test_unicode_output(tmp_path, capsys):
     assert "caf\u00e9" in capsys.readouterr().out
 
 
+def test_indent(tmp_path, capsys):
+    p = tmp_path / "r.txt"
+    p.write_text('{"a": 1, "b": {"c": 2}}', encoding="utf-8")
+    assert main([str(p), "--indent", "4"]) == 0
+    out = capsys.readouterr().out
+    assert out == json.dumps({"a": 1, "b": {"c": 2}}, indent=4) + "\n"
+    assert '    "a": 1' in out
+
+
+def test_indent_default_is_two(tmp_path, capsys):
+    p = tmp_path / "r.txt"
+    p.write_text('{"a": 1}', encoding="utf-8")
+    assert main([str(p)]) == 0
+    assert capsys.readouterr().out == '{\n  "a": 1\n}\n'
+
+
+@pytest.mark.parametrize("n", ["-1", "9", "x"])
+def test_indent_out_of_range(n, tmp_path, capsys):
+    p = tmp_path / "r.txt"
+    p.write_text('{"a": 1}', encoding="utf-8")
+    with pytest.raises(SystemExit) as e:
+        main([str(p), "--indent", n])
+    assert e.value.code == 2
+    assert "--indent" in capsys.readouterr().err
+
+
+def test_indent_conflicts_with_compact(tmp_path, capsys):
+    p = tmp_path / "r.txt"
+    p.write_text('{"a": 1}', encoding="utf-8")
+    with pytest.raises(SystemExit) as e:
+        main([str(p), "--indent", "4", "--compact"])
+    assert e.value.code == 2
+    assert "not allowed with argument" in capsys.readouterr().err
+
+
 def test_version(capsys):
     with pytest.raises(SystemExit) as e:
         main(["--version"])

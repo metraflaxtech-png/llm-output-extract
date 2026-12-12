@@ -25,10 +25,20 @@ def _read(path: Optional[str]) -> str:
     return data.decode("utf-8-sig", errors="replace")
 
 
-def _dump(value: Any, compact: bool) -> str:
+def _dump(value: Any, compact: bool, indent: int = 2) -> str:
     if compact:
         return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
-    return json.dumps(value, ensure_ascii=False, indent=2)
+    return json.dumps(value, ensure_ascii=False, indent=indent)
+
+
+def _indent(value: str) -> int:
+    try:
+        n = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"invalid int value: {value!r}")
+    if not 0 <= n <= 8:
+        raise argparse.ArgumentTypeError("must be between 0 and 8")
+    return n
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -47,7 +57,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-repair", action="store_true", help="only accept exact JSON; do not fix trailing commas, quotes, etc.")
     p.add_argument("--no-xml", action="store_true", help="do not convert XML-style tags to JSON")
     p.add_argument("--tag", metavar="NAME", help="print the text inside <NAME>...</NAME> instead of extracting JSON")
-    p.add_argument("--compact", action="store_true", help="print JSON on one line")
+    output = p.add_mutually_exclusive_group()
+    output.add_argument("--compact", action="store_true", help="print JSON on one line")
+    output.add_argument("--indent", type=_indent, metavar="N", help="indent JSON by N spaces (0-8, default 2)")
     p.add_argument("--check", action="store_true", help="print nothing; use the exit code only")
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     return p
@@ -133,6 +145,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     if args.check:
         return rc
+    indent = 2 if args.indent is None else args.indent
     if args.report:
         items = []
         for c in chosen:
@@ -141,11 +154,11 @@ def main(argv: Optional[List[str]] = None) -> int:
                 d["valid"] = not errors[id(c)]
                 d["errors"] = [str(e) for e in errors[id(c)]]
             items.append(d)
-        print(_dump(items if args.all else items[0], args.compact))
+        print(_dump(items if args.all else items[0], args.compact, indent))
     elif args.all:
-        print(_dump([c.value for c in chosen], args.compact))
+        print(_dump([c.value for c in chosen], args.compact, indent))
     else:
-        print(_dump(chosen[0].value, args.compact))
+        print(_dump(chosen[0].value, args.compact, indent))
     return rc
 
 

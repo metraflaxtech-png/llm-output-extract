@@ -119,7 +119,7 @@ Ties go to the candidate that needed fewer repairs, then to the one that appears
 
 ```text
 llm-output-extract [FILE] [--schema SCHEMA.json] [--all | --pick N] [--report] [--strict]
-                   [--no-repair] [--no-xml] [--tag NAME] [--compact] [--check]
+                   [--no-repair] [--no-xml] [--tag NAME] [--compact | --indent N] [--check]
 ```
 
 | Option | Meaning |
@@ -134,6 +134,7 @@ llm-output-extract [FILE] [--schema SCHEMA.json] [--all | --pick N] [--report] [
 | `--no-xml` | do not convert XML-style tags |
 | `--tag NAME` | print the text inside `<NAME>...</NAME>` (the last one, or all with `--all`) |
 | `--compact` | one-line JSON |
+| `--indent N` | indent JSON by `N` spaces (0-8, default 2); cannot be combined with `--compact` |
 | `--check` | print nothing, only set the exit code |
 
 Exit codes: `0` ok, `1` nothing found, `2` usage or input error (missing file, unreadable or invalid schema), `3` found but invalid against the schema, or repaired while `--strict` was set.
