@@ -56,7 +56,7 @@ $ llm-output-extract examples/reply.txt --report --compact
 ## Python library
 
 ```python
-from llm_output_extract import extract, extract_all, validate
+from llm_output_extract import extract, extract_all, extract_json, validate
 
 reply = 'Result: {"name": "Ada", "tags": ["math",],}'
 
@@ -64,6 +64,11 @@ c = extract(reply)
 print(c.value)     # {'name': 'Ada', 'tags': ['math']}
 print(c.repairs)   # ['trailing-comma']
 print(c.source)    # 'bare'  (also 'fence', 'tag', 'xml')
+
+# Return just the best candidate's value, with the same ranking and optional schema
+value = extract_json(reply)
+fallback = extract_json("No structured answer", default=None)  # None
+# Without an explicit default, extraction failure raises ExtractionError.
 
 # Pick the candidate that matches your schema, e.g. skip a debug object the model printed first
 schema = {"type": "object", "required": ["name", "tags"]}
