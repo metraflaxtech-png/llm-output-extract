@@ -62,6 +62,7 @@ def build_parser() -> argparse.ArgumentParser:
     output.add_argument("--compact", action="store_true", help="print JSON on one line")
     output.add_argument("--indent", type=_indent, metavar="N", help="indent JSON by N spaces (0-8, default 2)")
     p.add_argument("--sort-keys", action="store_true", help="sort object keys, so two runs with the same content produce the same output")
+    p.add_argument("-o", "--output", metavar="FILE", help="write output to FILE as UTF-8 instead of stdout")
     p.add_argument("--check", action="store_true", help="print nothing; use the exit code only")
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     return p
@@ -156,11 +157,21 @@ def main(argv: Optional[List[str]] = None) -> int:
                 d["valid"] = not errors[id(c)]
                 d["errors"] = [str(e) for e in errors[id(c)]]
             items.append(d)
-        print(_dump(items if args.all else items[0], args.compact, indent, args.sort_keys))
+        rendered = _dump(items if args.all else items[0], args.compact, indent, args.sort_keys)
     elif args.all:
-        print(_dump([c.value for c in chosen], args.compact, indent, args.sort_keys))
+        rendered = _dump([c.value for c in chosen], args.compact, indent, args.sort_keys)
     else:
-        print(_dump(chosen[0].value, args.compact, indent, args.sort_keys))
+        rendered = _dump(chosen[0].value, args.compact, indent, args.sort_keys)
+
+    if args.output:
+        try:
+            with open(args.output, "w", encoding="utf-8", newline="\n") as f:
+                f.write(rendered + "\n")
+        except OSError as e:
+            print(f"llm-output-extract: cannot write {args.output}: {e.strerror}", file=sys.stderr)
+            return EXIT_USAGE
+    else:
+        print(rendered)
     return rc
 
 

@@ -119,7 +119,7 @@ Ties go to the candidate that needed fewer repairs, then to the one that appears
 
 ```text
 llm-output-extract [FILE] [--schema SCHEMA.json] [--all | --pick N] [--report] [--strict]
-                   [--no-repair] [--no-xml] [--tag NAME] [--compact | --indent N] [--check]
+                   [--no-repair] [--no-xml] [--tag NAME] [--compact | --indent N] [-o FILE] [--check]
 ```
 
 | Option | Meaning |
@@ -137,6 +137,7 @@ llm-output-extract [FILE] [--schema SCHEMA.json] [--all | --pick N] [--report] [
 | `--compact` | one-line JSON |
 | `--sort-keys` | sort object keys, so two runs with the same content diff cleanly (works with `--compact`, `--indent`, `--all` and `--report`) |
 | `--indent N` | indent JSON by `N` spaces (0-8, default 2); cannot be combined with `--compact` |
+| `-o`, `--output FILE` | write the JSON result to `FILE` as UTF-8 with `\n` line endings instead of stdout |
 | `--check` | print nothing, only set the exit code |
 
 For JSON Lines replies, use `extract(text, json_lines=True)` or

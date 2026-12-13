@@ -161,6 +161,23 @@ def test_strict_rejects_duplicate_keys(text, tmp_path, capsys):
     assert report["repairs"].count("duplicate-keys") == 1
 
 
+def test_output_file_utf8_and_check(tmp_path, capsys):
+    src = tmp_path / "reply.txt"
+    src.write_text('{"city": "Pune", "note": "caf\u00e9 \u0928\u092e\u0938\u094d\u0924\u0947"}', encoding="utf-8")
+    out = tmp_path / "out.json"
+    assert main([str(src), "-o", str(out), "--compact"]) == 0
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    raw = out.read_bytes()
+    assert b"\r\n" not in raw
+    assert raw.endswith(b"\n")
+    assert json.loads(raw.decode("utf-8")) == {"city": "Pune", "note": "caf\u00e9 \u0928\u092e\u0938\u094d\u0924\u0947"}
+
+    out2 = tmp_path / "unused.json"
+    assert main([str(src), "--output", str(out2), "--check"]) == 0
+    assert not out2.exists()
+
+
 def test_pick_candidate(tmp_path, capsys):
     p = tmp_path / "r.txt"
     p.write_text('{"a": 1}\n' + fence('{"b": 2}'), encoding="utf-8")
