@@ -62,6 +62,7 @@ def build_parser() -> argparse.ArgumentParser:
     output.add_argument("--compact", action="store_true", help="print JSON on one line")
     output.add_argument("--indent", type=_indent, metavar="N", help="indent JSON by N spaces (0-8, default 2)")
     p.add_argument("--sort-keys", action="store_true", help="sort object keys, so two runs with the same content produce the same output")
+    p.add_argument("--raw", action="store_true", help="print string values without JSON quotes (incompatible with --report)")
     p.add_argument("--check", action="store_true", help="print nothing; use the exit code only")
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     return p
@@ -69,6 +70,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Optional[List[str]] = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.raw and args.report:
+        print("llm-output-extract: --raw cannot be used with --report", file=sys.stderr)
+        return EXIT_USAGE
     try:
         text = _read(args.file)
     except OSError as e:
@@ -157,8 +161,13 @@ def main(argv: Optional[List[str]] = None) -> int:
                 d["errors"] = [str(e) for e in errors[id(c)]]
             items.append(d)
         print(_dump(items if args.all else items[0], args.compact, indent, args.sort_keys))
+    elif args.raw and args.all:
+        for c in chosen:
+            print(c.value if isinstance(c.value, str) else _dump(c.value, args.compact, indent, args.sort_keys))
     elif args.all:
         print(_dump([c.value for c in chosen], args.compact, indent, args.sort_keys))
+    elif args.raw and isinstance(chosen[0].value, str):
+        print(chosen[0].value)
     else:
         print(_dump(chosen[0].value, args.compact, indent, args.sort_keys))
     return rc

@@ -161,6 +161,46 @@ def test_strict_rejects_duplicate_keys(text, tmp_path, capsys):
     assert report["repairs"].count("duplicate-keys") == 1
 
 
+def test_raw_string_and_non_string(tmp_path, capsys, monkeypatch):
+    from llm_output_extract.extract import Candidate
+
+    p = tmp_path / "str.txt"
+    p.write_text("hello", encoding="utf-8")
+    monkeypatch.setattr(
+        "llm_output_extract.cli.extract_all",
+        lambda *a, **kw: [Candidate(value="hello world", source="json", label=None, start=0, end=5)],
+    )
+    assert main([str(p), "--raw"]) == 0
+    assert capsys.readouterr().out == "hello world\n"
+
+    monkeypatch.undo()
+    p2 = tmp_path / "obj.txt"
+    p2.write_text('{"a": 1}', encoding="utf-8")
+    assert main([str(p2), "--raw"]) == 0
+    assert json.loads(capsys.readouterr().out) == {"a": 1}
+
+
+def test_raw_with_all_and_report_conflict(tmp_path, capsys, monkeypatch):
+    from llm_output_extract.extract import Candidate
+
+    p = tmp_path / "multi.txt"
+    p.write_text("dummy", encoding="utf-8")
+    monkeypatch.setattr(
+        "llm_output_extract.cli.extract_all",
+        lambda *a, **kw: [
+            Candidate(value="first", source="json", label=None, start=0, end=1),
+            Candidate(value={"b": 2}, source="json", label=None, start=2, end=3),
+            Candidate(value="second", source="json", label=None, start=4, end=5),
+        ],
+    )
+    assert main([str(p), "--all", "--raw", "--compact"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines == ["first", '{"b":2}', "second"]
+
+    assert main([str(p), "--raw", "--report"]) == 2
+    assert "--raw cannot be used with --report" in capsys.readouterr().err
+
+
 def test_pick_candidate(tmp_path, capsys):
     p = tmp_path / "r.txt"
     p.write_text('{"a": 1}\n' + fence('{"b": 2}'), encoding="utf-8")
