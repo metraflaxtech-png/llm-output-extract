@@ -130,11 +130,20 @@ llm-output-extract [FILE] [--schema SCHEMA.json] [--all | --pick N] [--report] [
 | `--pick N` | print the Nth candidate (1-based, matching `--all` order) |
 | `--report` | print `value`, `source`, `label`, offsets, and `repairs` |
 | `--strict` | exit 3 if the result needed any repair |
+| `--json-lines` | treat the entire input as two or more complete JSON values on separate lines; return a list and report `json-lines` |
 | `--no-repair` | accept exact JSON only |
 | `--no-xml` | do not convert XML-style tags |
 | `--tag NAME` | print the text inside `<NAME>...</NAME>` (the last one, or all with `--all`) |
 | `--compact` | one-line JSON |
 | `--check` | print nothing, only set the exit code |
+
+For JSON Lines replies, use `extract(text, json_lines=True)` or
+`llm-output-extract reply.jsonl --json-lines`. Blank lines are ignored; every
+nonblank line must contain one complete value. The values become one list, so
+`--schema` validates the list and `--strict` reports the `json-lines` repair.
+Invalid records reject the stream instead of silently returning a partial list.
+Ordinary extraction is unchanged, including Markdown/XML handling; this explicit
+mode expects JSON Lines input without prose or fences.
 
 Exit codes: `0` ok, `1` nothing found, `2` usage or input error (missing file, unreadable or invalid schema), `3` found but invalid against the schema, or repaired while `--strict` was set.
 

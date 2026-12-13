@@ -205,8 +205,35 @@ def _tool_calls_from_params(text: str, lenient: bool) -> List[Candidate]:
     return out
 
 
-def extract_all(text: str, lenient: bool = True, xml: bool = True) -> List[Candidate]:
+def _json_lines(text: str, lenient: bool) -> List[Candidate]:
+    values: List[Any] = []
+    repairs = ["json-lines"]
+    offset = 0
+    start = end = 0
+    for line in text.split("\n"):
+        if line.strip():
+            pos = len(line) - len(line.lstrip())
+            parsed = parse_at(line, pos, lenient=lenient)
+            if (parsed is None or line[parsed.end:].strip()
+                    or any(r in parsed.repairs for r in ("truncated", "unquoted-value"))):
+                return []
+            if not values:
+                start = offset + parsed.start
+            end = offset + parsed.end
+            values.append(parsed.value)
+            repairs.extend(r for r in parsed.repairs if r not in repairs)
+        offset += len(line) + 1
+    if len(values) < 2:
+        return []
+    return [Candidate(values, "bare", start, end, repairs)]
+
+
+def extract_all(text: str, lenient: bool = True, xml: bool = True, json_lines: bool = False) -> List[Candidate]:
     """Return every structured candidate found in ``text``, best first.
+
+    With ``json_lines=True``, require two or more complete JSON values on
+    separate lines and return one list-valued candidate. Blank lines are ignored;
+    an invalid record rejects the whole stream.
 
     Ranking prefers fenced code blocks (especially ones labelled json), then
     JSON inside XML/tool-call tags, then bare JSON in prose, then generic XML.
@@ -215,6 +242,8 @@ def extract_all(text: str, lenient: bool = True, xml: bool = True) -> List[Candi
     """
     if not isinstance(text, str):
         raise TypeError("text must be a string")
+    if json_lines:
+        return _json_lines(text, lenient)
     cands: List[Candidate] = []
 
     # Ignore reasoning blocks, keeping offsets stable.
@@ -330,13 +359,14 @@ def extract_all(text: str, lenient: bool = True, xml: bool = True) -> List[Candi
     return uniq
 
 
-def extract(text: str, schema: Optional[Dict[str, Any]] = None, lenient: bool = True, xml: bool = True) -> Candidate:
+def extract(text: str, schema: Optional[Dict[str, Any]] = None, lenient: bool = True, xml: bool = True,
+            json_lines: bool = False) -> Candidate:
     """Return the best structured candidate in ``text``.
 
     If ``schema`` is given, only candidates that validate against it are
     considered. Raises :class:`ExtractionError` if nothing suitable is found.
     """
-    everything = extract_all(text, lenient=lenient, xml=xml)
+    everything = extract_all(text, lenient=lenient, xml=xml, json_lines=json_lines)
     cands = everything
     if schema is not None:
         from .schema import validate

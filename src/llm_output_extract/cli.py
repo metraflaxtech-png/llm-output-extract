@@ -45,6 +45,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--report", action="store_true", help="output JSON with the value plus where it was found and which repairs were applied")
     p.add_argument("--strict", action="store_true", help="fail (exit 3) if the chosen candidate needed repairs")
     p.add_argument("--no-repair", action="store_true", help="only accept exact JSON; do not fix trailing commas, quotes, etc.")
+    p.add_argument("--json-lines", action="store_true", help="read two or more complete JSON values on separate lines as a list")
     p.add_argument("--no-xml", action="store_true", help="do not convert XML-style tags to JSON")
     p.add_argument("--tag", metavar="NAME", help="print the text inside <NAME>...</NAME> instead of extracting JSON")
     p.add_argument("--compact", action="store_true", help="print JSON on one line")
@@ -85,7 +86,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             return EXIT_USAGE
 
     lenient = not args.no_repair
-    cands = extract_all(text, lenient=lenient, xml=not args.no_xml)
+    cands = extract_all(text, lenient=lenient, xml=not args.no_xml, json_lines=args.json_lines)
     if not cands:
         print("llm-output-extract: no JSON or XML data found", file=sys.stderr)
         return EXIT_NOT_FOUND
