@@ -253,3 +253,56 @@ def test_sort_keys_with_indent_four(tmp_path, capsys):
     out = capsys.readouterr().out
     assert '"y": 2' in out
     assert out.index('"a"') < out.index('"b"')
+
+
+def test_output_writes_the_json_to_a_file(tmp_path, capsys):
+    p = tmp_path / "reply.txt"
+    p.write_text(fence('{"name": "Ada"}'), encoding="utf-8")
+    out = tmp_path / "result.json"
+
+    assert main([str(p), "-o", str(out), "--compact"]) == 0
+    assert capsys.readouterr().out == ""
+    assert out.read_text(encoding="utf-8") == '{"name":"Ada"}\n'
+
+
+def test_output_keeps_non_ascii_text(tmp_path):
+    p = tmp_path / "reply.txt"
+    p.write_text(fence('{"name": "Ada ünïcode"}'), encoding="utf-8")
+    out = tmp_path / "result.json"
+
+    assert main([str(p), "--output", str(out), "--compact"]) == 0
+    assert out.read_bytes() == '{"name":"Ada ünïcode"}\n'.encode("utf-8")
+
+
+def test_output_with_check_writes_nothing(tmp_path, capsys):
+    p = tmp_path / "reply.txt"
+    p.write_text(fence('{"name": "Ada"}'), encoding="utf-8")
+    out = tmp_path / "result.json"
+
+    assert main([str(p), "--check", "--output", str(out)]) == 0
+    assert capsys.readouterr().out == ""
+    assert not out.exists()
+
+
+def test_output_error_is_a_cli_error_not_a_traceback(tmp_path, capsys):
+    p = tmp_path / "reply.txt"
+    p.write_text(fence('{"name": "Ada"}'), encoding="utf-8")
+    out = tmp_path / "a-directory"
+    out.mkdir()
+
+    assert main([str(p), "--output", str(out)]) == 2
+    err = capsys.readouterr().err
+    assert "cannot write" in err
+    assert "Traceback" not in err
+
+
+def test_all_raw_output_writes_every_candidate(tmp_path):
+    p = tmp_path / "reply.txt"
+    p.write_text(
+        'A: {"a": 1}\nB:\n' + fence('{"b": 2}') + '\nC:\n' + fence('{"c": 3}') + "\n",
+        encoding="utf-8",
+    )
+    out = tmp_path / "result.txt"
+
+    assert main([str(p), "--all", "--raw", "--compact", "--output", str(out)]) == 0
+    assert sorted(out.read_text(encoding="utf-8").splitlines()) == ['{"a":1}', '{"b":2}', '{"c":3}']

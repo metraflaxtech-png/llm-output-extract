@@ -139,6 +139,7 @@ llm-output-extract [FILE] [--schema SCHEMA.json] [--all | --pick N] [--report] [
 | `--sort-keys` | sort object keys, so two runs with the same content diff cleanly (works with `--compact`, `--indent`, `--all` and `--report`) |
 | `--indent N` | indent JSON by `N` spaces (0-8, default 2); cannot be combined with `--compact` |
 | `--check` | print nothing, only set the exit code |
+| `-o FILE`, `--output FILE` | write the JSON result to `FILE` as UTF-8 with `\n` endings instead of stdout; `--check` still writes nothing |
 
 For JSON Lines replies, use `extract(text, json_lines=True)` or
 `llm-output-extract reply.jsonl --json-lines`. Blank lines are ignored; every
